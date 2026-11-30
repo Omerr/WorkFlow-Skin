@@ -1437,6 +1437,18 @@ button {
   font-weight: 800;
 }
 
+.bag-save-error {
+  margin: 0 0 10px;
+  color: #ff9b8a;
+  font-weight: 800;
+}
+
+.missing-field input,
+.bag-form input[aria-invalid="true"] {
+  border-color: #b9574a;
+  box-shadow: inset 3px 0 0 #ff7a66;
+}
+
 .mandatory-field input {
   border-color: #6d5b2d;
   box-shadow: inset 3px 0 0 #f0c36a;

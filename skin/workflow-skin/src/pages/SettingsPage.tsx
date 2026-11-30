@@ -12,7 +12,7 @@ import type {
   UpdateDe1MachineSettings,
   VisualizerStatus
 } from "../api/types";
-import { bagTitle, type Bag } from "../lib/bags";
+import { BAG_MANDATORY_FIELD_OPTIONS, bagTitle, type Bag } from "../lib/bags";
 import {
   DEFAULT_COMMUNITY_API_BASE_URL,
   DEFAULT_NOTIFICATION_COLOR,
@@ -400,6 +400,24 @@ export function SettingsPage({
               />
               Keep screen awake while the skin is open
             </label>
+            <fieldset className="settings-field bag-mandatory-fields">
+              <legend>Mandatory bag fields</legend>
+              <span className="muted">A bag must have these filled before it can be saved.</span>
+              {BAG_MANDATORY_FIELD_OPTIONS.map(({ key, label }) => (
+                <label key={key} className="inline-toggle">
+                  <input
+                    type="checkbox"
+                    checked={draftSettings.bagMandatoryFields.includes(key)}
+                    onChange={(event) => {
+                      const next = BAG_MANDATORY_FIELD_OPTIONS.map((option) => option.key)
+                        .filter((optionKey) => optionKey === key ? event.target.checked : draftSettings.bagMandatoryFields.includes(optionKey));
+                      updateDraftSettings({ bagMandatoryFields: next });
+                    }}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
             <label className="settings-field">
               Auto sleep after last use
               <input

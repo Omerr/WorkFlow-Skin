@@ -4016,6 +4016,7 @@ export function App() {
             bags={data.bags}
             onSaveBag={saveBag}
             onUpdateBag={updateBag}
+            mandatoryBagFields={data.settings.bagMandatoryFields}
             onArchiveBag={archiveBag}
             loadBrews={loadBagBrews}
             loadGrinds={loadBagGrinds}

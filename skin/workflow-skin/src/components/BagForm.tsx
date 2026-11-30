@@ -1,27 +1,28 @@
 import { useMemo, useState, type Ref } from "react";
-import { bagPhotoMatches, type Bag } from "../lib/bags";
+import { bagFieldLabel, bagPhotoMatches, DEFAULT_BAG_MANDATORY_FIELDS, type Bag, type BagMandatoryField } from "../lib/bags";
 import { BagPhotoEditor } from "./BagPhotoEditor";
 import type { ShotRecord } from "../api/types";
 
-type BagField = { key: keyof Bag; label: string; type?: string; mandatory?: boolean };
+type BagField = { key: keyof Bag; label: string; type?: string };
 
 const identityFields: BagField[] = [
-  { key: "roaster", label: "Roaster", mandatory: true },
+  { key: "roaster", label: "Roaster" },
   { key: "name", label: "Bag Name" },
-  { key: "bean", label: "Bean", mandatory: true }
+  { key: "bean", label: "Bean" }
 ];
 
 const detailFields: BagField[] = [
-  { key: "country", label: "Country", mandatory: true },
+  { key: "country", label: "Country" },
   { key: "region", label: "Region" },
-  { key: "process", label: "Process", mandatory: true },
-  { key: "roastDate", label: "Roast Date", type: "date", mandatory: true },
+  { key: "process", label: "Process" },
+  { key: "roastDate", label: "Roast Date", type: "date" },
   { key: "roastLevel", label: "Roast Level" }
 ];
 
 const reusableBagFields = ["name", "roaster", "bean", "country", "region", "process", "roastLevel", "notes"] as const;
 const noPhotos: Bag[] = [];
 const noShots: ShotRecord[] = [];
+const noMissing: BagMandatoryField[] = [];
 
 export function BagForm({
   ref,
@@ -31,13 +32,24 @@ export function BagForm({
   onSave,
   savedPhotos = noPhotos,
   shots = noShots,
-  mode = "create"
+  mode = "create",
+  mandatoryFields = DEFAULT_BAG_MANDATORY_FIELDS,
+  missingFields = noMissing,
+  formError = null,
+  saving = false
 }: {
   ref?: Ref<HTMLFormElement>;
   value: Bag;
   onChange: (value: Bag) => void;
   onCancel: () => void;
   onSave: (bag: Bag) => void;
+  /** Mandatory fields from settings; they are marked and required on save. */
+  mandatoryFields?: readonly BagMandatoryField[];
+  /** Fields that were empty on the last save attempt. */
+  missingFields?: readonly BagMandatoryField[];
+  /** Why the last save did not happen. */
+  formError?: string | null;
+  saving?: boolean;
   savedPhotos?: Bag[];
   shots?: ShotRecord[];
   mode?: "create" | "edit";
@@ -61,11 +73,15 @@ export function BagForm({
     setAppearanceChoice("match");
     onChange(next);
   };
-  const renderField = (field: BagField) => (
-    <label key={field.key} className={field.mandatory ? "mandatory-field" : undefined}>
-      <span>{field.mandatory ? `${field.label} *` : field.label}</span>
+  const renderField = (field: BagField) => {
+    const mandatory = mandatoryFields.includes(field.key as BagMandatoryField);
+    const missing = missingFields.includes(field.key as BagMandatoryField);
+    return (
+    <label key={field.key} className={[mandatory ? "mandatory-field" : "", missing ? "missing-field" : ""].filter(Boolean).join(" ") || undefined}>
+      <span>{mandatory ? `${field.label} *` : field.label}</span>
       <input
         aria-label={field.label}
+        aria-invalid={missing || undefined}
         type={field.type ?? "text"}
         value={(value[field.key] as string | undefined) ?? ""}
         onChange={(event) => onChange({ ...value, [field.key]: event.target.value })}
@@ -74,7 +90,8 @@ export function BagForm({
         <small className="bag-photo-match-note muted" role="status">{photoStatus}</small>
       )}
     </label>
-  );
+    );
+  };
 
   return (
     <form
@@ -96,12 +113,13 @@ export function BagForm({
           <button type="button" className="ghost-button" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className="primary-button">
-            Save
+          <button type="submit" className="primary-button" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>
-      <p className="mandatory-help">Mandatory for bag suggestions: roaster, bean, country, process, and roast date.</p>
+      {formError && <p role="alert" className="bag-save-error">{formError}</p>}
+      <p className="mandatory-help">Required to save: {mandatoryFields.length ? mandatoryFields.map(bagFieldLabel).join(", ") : "nothing"}.</p>
       <div className="form-grid">
         {identityFields.map(renderField)}
         <BagPhotoEditor

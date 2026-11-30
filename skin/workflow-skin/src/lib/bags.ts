@@ -122,8 +122,36 @@ export function bagPhotoMatches(draft: Pick<Bag, "roaster" | "name" | "bean">, b
   });
 }
 
-export function isValidBag(bag: Bag): boolean {
-  return Boolean(bag.roaster?.trim() && bag.bean?.trim() && bag.country?.trim() && bag.roastDate?.trim() && bag.process?.trim());
+export const BAG_MANDATORY_FIELD_OPTIONS = [
+  { key: "roaster", label: "Roaster" },
+  { key: "name", label: "Bag Name" },
+  { key: "bean", label: "Bean" },
+  { key: "country", label: "Country" },
+  { key: "region", label: "Region" },
+  { key: "process", label: "Process" },
+  { key: "roastDate", label: "Roast Date" },
+  { key: "roastLevel", label: "Roast Level" }
+] as const;
+export type BagMandatoryField = (typeof BAG_MANDATORY_FIELD_OPTIONS)[number]["key"];
+export const DEFAULT_BAG_MANDATORY_FIELDS: BagMandatoryField[] = ["roaster", "bean", "country", "process", "roastDate"];
+
+/** Keeps only known field keys, in the form's order. Anything else falls back to the defaults. */
+export function normalizeBagMandatoryFields(value: unknown): BagMandatoryField[] {
+  if (!Array.isArray(value)) return [...DEFAULT_BAG_MANDATORY_FIELDS];
+  return BAG_MANDATORY_FIELD_OPTIONS.map(({ key }) => key).filter((key) => value.includes(key));
+}
+
+export function bagFieldLabel(key: BagMandatoryField): string {
+  return BAG_MANDATORY_FIELD_OPTIONS.find((option) => option.key === key)?.label ?? key;
+}
+
+/** Mandatory fields that are empty on the bag. */
+export function missingBagFields(bag: Bag, mandatory: readonly BagMandatoryField[] = DEFAULT_BAG_MANDATORY_FIELDS): BagMandatoryField[] {
+  return mandatory.filter((key) => !String(bag[key] ?? "").trim());
+}
+
+export function isValidBag(bag: Bag, mandatory?: readonly BagMandatoryField[]): boolean {
+  return missingBagFields(bag, mandatory).length === 0;
 }
 
 function normalizeFilter(filter: string | undefined): string | undefined {

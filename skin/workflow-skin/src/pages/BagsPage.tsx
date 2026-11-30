@@ -4,7 +4,7 @@ import { BagForm } from "../components/BagForm";
 import { BagArtwork } from "../components/BagArtwork";
 import { BagHistory, type BagShotPage } from "../components/BagHistory";
 import type { ShotRecord } from "../api/types";
-import { bagTitle, filterBags, isValidBag, type Bag, type BagFilters, type GrindEntry } from "../lib/bags";
+import { bagFieldLabel, bagTitle, DEFAULT_BAG_MANDATORY_FIELDS, filterBags, missingBagFields, type Bag, type BagFilters, type BagMandatoryField, type GrindEntry } from "../lib/bags";
 
 const emptyBag: Bag = {
   id: "draft",
@@ -23,6 +23,7 @@ const emptyBag: Bag = {
 export function BagsPage({
   bags,
   onSaveBag,
+  mandatoryBagFields = DEFAULT_BAG_MANDATORY_FIELDS,
   onUpdateBag,
   onArchiveBag,
   loadBrews,
@@ -34,6 +35,7 @@ export function BagsPage({
 }: {
   bags: Bag[];
   onSaveBag: (bag: Bag) => Promise<void> | void;
+  mandatoryBagFields?: readonly BagMandatoryField[];
   onUpdateBag?: (bag: Bag) => Promise<void> | void;
   onArchiveBag?: (bag: Bag) => Promise<void> | void;
   loadBrews?: (bagId: string, offset: number) => Promise<BagShotPage>;
@@ -56,6 +58,15 @@ export function BagsPage({
   const visibleBags = useMemo(() => filterBags(bags, filters), [bags, filters]);
   const editingBag = editingBagId ? bags.find((bag) => bag.id === editingBagId) : undefined;
   const formOpen = showBagForm || Boolean(editingBag);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [missingKeys, setMissingKeys] = useState<BagMandatoryField[]>([]);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!formOpen) {
+      setFormError(null);
+      setMissingKeys([]);
+    }
+  }, [formOpen]);
   const photoLibrary = useMemo(() => [...bags, ...savedPhotos.filter((photo) => !bags.some(({ id }) => id === photo.id))], [bags, savedPhotos]);
 
   useEffect(() => {
@@ -85,11 +96,16 @@ export function BagsPage({
   };
 
   const saveDraft = async (bag: Bag) => {
-    if (!isValidBag(bag)) {
-      setStatus({ type: "error", message: "to consider this a bag for suggestions and future features fill all mandatory fields" });
+    const missing = missingBagFields(bag, mandatoryBagFields);
+    if (missing.length) {
+      setMissingKeys(missing);
+      setFormError(`Can't save yet. Fill in: ${missing.map(bagFieldLabel).join(", ")}.`);
       return;
     }
 
+    setMissingKeys([]);
+    setFormError(null);
+    setSaving(true);
     try {
       if (editingBag && onUpdateBag) {
         await onUpdateBag(bag);
@@ -101,7 +117,9 @@ export function BagsPage({
       setShowBagForm(false);
       setStatus({ type: "success", message: editingBag ? "Bag updated" : "Bag saved" });
     } catch (error) {
-      setStatus({ type: "error", message: error instanceof Error ? error.message : String(error) });
+      setFormError(`Not saved: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -147,6 +165,10 @@ export function BagsPage({
                 setStatus(null);
               }}
               onSave={saveDraft}
+              mandatoryFields={mandatoryBagFields}
+              missingFields={missingKeys}
+              formError={formError}
+              saving={saving}
             />
           </section>
         )}

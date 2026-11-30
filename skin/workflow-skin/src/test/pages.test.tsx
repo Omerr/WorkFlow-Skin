@@ -364,8 +364,22 @@ describe("BagsPage", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     expect(onSaveBag).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("to consider this a bag for suggestions and future features fill all mandatory fields");
-    expect(screen.getByText("Mandatory for bag suggestions: roaster, bean, country, process, and roast date.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Can't save yet. Fill in: Roaster, Bean, Country, Process, Roast Date.");
+    expect(screen.getByText("Required to save: Roaster, Bean, Country, Process, Roast Date.")).toBeInTheDocument();
+  });
+
+  it("requires only the bag fields chosen in settings and names the empty ones", async () => {
+    const onSaveBag = vi.fn();
+    render(<BagsPage bags={[]} onSaveBag={onSaveBag} mandatoryBagFields={["roaster", "bean"]} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Add Bag" }));
+    const form = screen.getByRole("form", { name: /Create a bag/i });
+    await userEvent.type(within(form).getByLabelText("Roaster"), "Nahat");
+    await userEvent.type(within(form).getByLabelText("Bean"), "Caturra");
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(onSaveBag).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("includes an optional bag name field and marks mandatory bag fields", () => {

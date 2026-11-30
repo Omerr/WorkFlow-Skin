@@ -296,7 +296,7 @@ test("opens the current bag's brew and grind history from Brew", async ({ page }
   await expect(grinds).toHaveCount(0);
 });
 
-test("shows and focuses the bag validation error above the form", async ({ page }) => {
+test("names the empty mandatory fields next to Save and marks them", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 450 });
   await mockBags(page);
   await page.goto("/");
@@ -305,9 +305,9 @@ test("shows and focuses the bag validation error above the form", async ({ page 
   await page.getByRole("button", { name: "Add Bag" }).click();
   const form = page.getByRole("form", { name: "Create a bag" });
   await form.getByRole("button", { name: "Save", exact: true }).click();
-  const error = page.getByRole("alert").filter({ hasText: "fill all mandatory fields" });
-  await expect(error).toBeFocused();
+  const error = form.getByRole("alert");
+  await expect(error).toHaveText("Can't save yet. Fill in: Roaster, Bean, Country, Process, Roast Date.");
   await expect(error).toBeInViewport({ ratio: 0.98 });
-  await expect(form).toBeVisible();
-  expect((await error.boundingBox())!.y).toBeLessThan((await form.boundingBox())!.y);
+  await expect(form.getByLabel("Roaster")).toHaveAttribute("aria-invalid", "true");
+  await expect(form.getByLabel("Bag Name")).not.toHaveAttribute("aria-invalid", "true");
 });

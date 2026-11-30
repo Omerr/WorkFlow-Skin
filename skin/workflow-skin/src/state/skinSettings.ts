@@ -1,6 +1,7 @@
 import { normalizeBrewHome, type BrewHomeSettings } from "../lib/brewHome";
 import { normalizeDrinkWorkflows, type DrinkWorkflow } from "../lib/drinkWorkflows";
 import { flowMultiplier } from "../lib/flowCalibration";
+import { DEFAULT_BAG_MANDATORY_FIELDS, normalizeBagMandatoryFields, type BagMandatoryField } from "../lib/bags";
 
 export interface PresetSlot {
   label: string;
@@ -102,6 +103,8 @@ export interface SkinSettings {
   keepScreenAwake?: boolean;
   screensaverBrightness?: number;
   autoSleepMinutes: number;
+  /** Bag fields that must be filled before a bag can be saved. */
+  bagMandatoryFields: BagMandatoryField[];
   r2MeasureDelaySeconds: number;
   communityApiBaseUrl: string;
   skinFontScale: number;
@@ -214,6 +217,7 @@ export function createDefaultSkinSettings(): SkinSettings {
     keepScreenAwake: true,
     screensaverBrightness: 8,
     autoSleepMinutes: DEFAULT_AUTO_SLEEP_MINUTES,
+    bagMandatoryFields: [...DEFAULT_BAG_MANDATORY_FIELDS],
     r2MeasureDelaySeconds: DEFAULT_R2_MEASURE_DELAY_SECONDS,
     communityApiBaseUrl: DEFAULT_COMMUNITY_API_BASE_URL,
     skinFontScale: 100,
@@ -478,6 +482,7 @@ export function normalizeSkinSettings(value: unknown): SkinSettings {
         ? Math.min(100, Math.max(0, Math.round(value.screensaverBrightness)))
         : 8,
     autoSleepMinutes: normalizeAutoSleepMinutes(value.autoSleepMinutes),
+    bagMandatoryFields: normalizeBagMandatoryFields(value.bagMandatoryFields),
     r2MeasureDelaySeconds: normalizeR2MeasureDelaySeconds(value.r2MeasureDelaySeconds),
     communityApiBaseUrl: normalizeRequiredString(value.communityApiBaseUrl, DEFAULT_COMMUNITY_API_BASE_URL),
     skinFontScale: normalizeSkinFontScale(value.skinFontScale),
