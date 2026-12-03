@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { MenuLayoutEditor } from "../components/MenuLayoutEditor";
+import { PluginsPanel } from "../components/PluginsPanel";
 import type {
+  PluginManifest,
   De1AdvancedMachineSettings,
   De1MachineSettings,
   DisplayState,
@@ -42,7 +44,7 @@ import {
   topStatusIndicatorIdsForSettings
 } from "../state/skinSettings";
 
-type SettingsSection = "machine" | "skin" | "bags" | "wife-mode" | "updates";
+type SettingsSection = "machine" | "skin" | "bags" | "wife-mode" | "plugins" | "updates";
 
 const themeColorFields: Array<{ key: keyof Omit<SkinThemePalette, "name">; label: string }> = [
   { key: "background", label: "Background" },
@@ -179,6 +181,7 @@ export function SettingsPage({
   onSaveMachineSettings,
   onResetMachineSettings,
   updatesPanel,
+  listPlugins,
   initialSection = "machine"
 }: {
   settings: SkinSettings;
@@ -199,6 +202,7 @@ export function SettingsPage({
   ) => Promise<void> | void;
   onResetMachineSettings?: () => Promise<void> | void;
   updatesPanel?: ReactNode;
+  listPlugins?: () => Promise<PluginManifest[]>;
   initialSection?: SettingsSection;
 }) {
   const [activeSection, setActiveSection] = useState<SettingsSection>(initialSection);
@@ -307,6 +311,7 @@ export function SettingsPage({
           ["skin", "Skin settings"],
           ["bags", "Bags"],
           ["wife-mode", "Wife Mode"],
+          ["plugins", "Plugins"],
           ["updates", "Updates"]
         ].map(([section, label]) => (
           <button
@@ -572,6 +577,22 @@ export function SettingsPage({
 
       {activeSection === "skin" && (
         <section className="settings-section" role="tabpanel" aria-label="Skin settings">
+          <label className="inline-toggle">
+            <input
+              type="checkbox"
+              checked={draftSettings.rememberGrindPerBagProfile === true}
+              onChange={(event) => updateDraftSettings({ rememberGrindPerBagProfile: event.target.checked })}
+            />
+            Remember grind per bag and profile
+          </label>
+          <label className="inline-toggle">
+            <input
+              type="checkbox"
+              checked={draftSettings.autoCollapseMenuWhenPulling === true}
+              onChange={(event) => updateDraftSettings({ autoCollapseMenuWhenPulling: event.target.checked })}
+            />
+            Collapse the sidebar while a shot is pulling
+          </label>
           <MenuLayoutEditor value={draftSettings.menuLayout} onChange={(menuLayout) => updateDraftSettings({ menuLayout })} />
           <div className="list-row settings-update-row">
             <strong>DiFluid R2 status</strong>
@@ -876,7 +897,11 @@ export function SettingsPage({
 
       {activeSection === "updates" && <section className="settings-section" role="tabpanel" aria-label="Updates">{updatesPanel}</section>}
 
-      {activeSection !== "updates" && <div className="settings-save-actions">
+      {activeSection === "plugins" && <section className="settings-section" role="tabpanel" aria-label="Plugins">
+        {listPlugins ? <PluginsPanel listPlugins={listPlugins} /> : null}
+      </section>}
+
+      {activeSection !== "updates" && activeSection !== "plugins" && <div className="settings-save-actions">
         <button type="button" className="primary-button settings-save-button" disabled={!settingsChanged} onClick={saveSettings}>
           Save settings
         </button>

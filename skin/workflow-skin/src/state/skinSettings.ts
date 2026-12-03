@@ -92,6 +92,8 @@ export interface SkinSettings {
   reviewEnabledByProfile: Record<string, boolean>;
   skinTitle: string;
   menuCollapsed: boolean;
+  /** Collapse the sidebar while a shot pulls; it expands again when the shot ends. */
+  autoCollapseMenuWhenPulling?: boolean;
   mainMenuItems: MainMenuItemId[];
   hiddenMainMenuItemIds: MainMenuItemId[];
   menuLayout: MenuLayout;
@@ -112,6 +114,8 @@ export interface SkinSettings {
   keepScreenAwake?: boolean;
   screensaverBrightness?: number;
   autoSleepMinutes: number;
+  /** Show the grind next to the current bag and reuse each bag and profile's last grind. */
+  rememberGrindPerBagProfile?: boolean;
   r2MeasureDelaySeconds: number;
   communityApiBaseUrl: string;
   skinFontScale: number;
@@ -220,12 +224,14 @@ export function createDefaultSkinSettings(): SkinSettings {
     reviewEnabledByProfile: {},
     skinTitle: "WorkFlow",
     menuCollapsed: false,
+    autoCollapseMenuWhenPulling: false,
     mainMenuItems: [...DEFAULT_MAIN_MENU_ITEMS],
     hiddenMainMenuItemIds: [],
     menuLayout: defaultMenuLayout([...DEFAULT_MAIN_MENU_ITEMS]),
     keepScreenAwake: true,
     screensaverBrightness: 8,
     autoSleepMinutes: DEFAULT_AUTO_SLEEP_MINUTES,
+    rememberGrindPerBagProfile: false,
     r2MeasureDelaySeconds: DEFAULT_R2_MEASURE_DELAY_SECONDS,
     communityApiBaseUrl: DEFAULT_COMMUNITY_API_BASE_URL,
     skinFontScale: 100,
@@ -488,6 +494,7 @@ export function normalizeSkinSettings(value: unknown): SkinSettings {
     reviewEnabledByProfile: normalizeReviewEnabledByProfile(value.reviewEnabledByProfile),
     skinTitle: typeof value.skinTitle === "string" && value.skinTitle.trim() ? value.skinTitle.trim() : "WorkFlow",
     menuCollapsed: typeof value.menuCollapsed === "boolean" ? value.menuCollapsed : false,
+    autoCollapseMenuWhenPulling: value.autoCollapseMenuWhenPulling === true,
     mainMenuItems,
     hiddenMainMenuItemIds,
     menuLayout: normalizeMenuLayout(value.menuLayout, visibleMainMenuItems({ mainMenuItems, hiddenMainMenuItemIds }),
@@ -498,6 +505,7 @@ export function normalizeSkinSettings(value: unknown): SkinSettings {
         ? Math.min(100, Math.max(0, Math.round(value.screensaverBrightness)))
         : 8,
     autoSleepMinutes: normalizeAutoSleepMinutes(value.autoSleepMinutes),
+    rememberGrindPerBagProfile: value.rememberGrindPerBagProfile === true,
     r2MeasureDelaySeconds: normalizeR2MeasureDelaySeconds(value.r2MeasureDelaySeconds),
     communityApiBaseUrl: normalizeRequiredString(value.communityApiBaseUrl, DEFAULT_COMMUNITY_API_BASE_URL),
     skinFontScale: normalizeSkinFontScale(value.skinFontScale),

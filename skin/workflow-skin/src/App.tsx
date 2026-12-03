@@ -80,6 +80,7 @@ import {
 } from "./lib/machineMode";
 import { isActiveShotLifecycle, isFinishedShotLifecycle } from "./lib/shotLifecycle";
 import { grindSizeFromShot, shotStats } from "./lib/shotStats";
+import { lastGrindForBagAndProfile, profileKeyForWorkflow } from "./lib/grindMemory";
 import { resolveDisplayedProfileId, selectedProfileIdFromWorkflow } from "./lib/workflowRouting";
 import { wifeModeRecipeSnapshot, withWifeModeRecipeSnapshot, workflowForSelectedProfile, workflowNeedsScale } from "./lib/profileWorkflow";
 import { BagsPage } from "./pages/BagsPage";
@@ -841,6 +842,7 @@ export function App() {
   const gatewayModeCheckRef = useRef(false);
   const gatewayModeUpdateRef = useRef(false);
   const api = useMemo(() => new ReaPrimeApi(), []);
+  const listInstalledPlugins = useCallback(() => api.listPlugins(), [api]);
   const flowCalibration = useMemo(() => new FlowCalibration(api, SKIN_NAMESPACE), [api]);
   const [loadedFlowTest, setLoadedFlowTest] = useState(readFlowTestSession);
   const data = useReaData(api);
@@ -3858,6 +3860,28 @@ export function App() {
     );
   }
 
+  // Grind memory: while enabled, the grind for the current bag and profile is
+  // applied when either changes, and the grind field edits the next shot's grind.
+  const grindMemoryEnabled = data.settings.rememberGrindPerBagProfile === true;
+  const grindBagId = displayWorkflow.context?.beanBatchId;
+  const grindProfileKey = profileKeyForWorkflow(displayWorkflow, data.profiles);
+  const shotsForGrindRef = useRef(data.shots);
+  shotsForGrindRef.current = data.shots;
+  useEffect(() => {
+    if (!grindMemoryEnabled) return;
+    const remembered = lastGrindForBagAndProfile(shotsForGrindRef.current, grindBagId, grindProfileKey);
+    if (!remembered || displayWorkflow.context?.grinderSetting === remembered) return;
+    void api.updateWorkflow({ context: { ...displayWorkflow.context, grinderSetting: remembered } })
+      .then(() => data.refresh())
+      .catch((error) => setStatus({ type: "error", message: `Could not set grind: ${errorMessage(error)}` }));
+    // Re-run only when the bag or profile changes; new shots must not reset a grind the user just set.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grindMemoryEnabled, grindBagId, grindProfileKey]);
+  const changeGrind = async (grinderSetting: string) => {
+    await api.updateWorkflow({ context: { ...displayWorkflow.context, grinderSetting: grinderSetting || undefined } });
+    await data.refresh();
+  };
+
   const openLatestReview = () => {
     if (!reviewPending && latestShot && reviewShot?.id !== latestShot.id) void openHistoryShotReview(latestShot);
     else setPage("review");
@@ -3955,8 +3979,10 @@ export function App() {
     fontSize: `${data.settings.skinFontScale}%`
   } as CSSProperties;
 
+  // The sidebar collapses while a shot pulls when that setting is on. This does not change the saved preference.
+  const menuCollapsed = data.settings.menuCollapsed || (data.settings.autoCollapseMenuWhenPulling === true && brewingCoffee);
   return (
-    <main className={data.settings.menuCollapsed ? "app-shell apple-skin menu-collapsed" : "app-shell apple-skin"} style={shellStyle}>
+    <main className={menuCollapsed ? "app-shell apple-skin menu-collapsed" : "app-shell apple-skin"} style={shellStyle}>
       {!editingSlot && notifications}
       <SteamPopup visible={page !== "steam" && steamActive} appearance={data.settings.brewHome}
         flowing={steamFlowing} timing={steamTiming} timers={steamTimers} countdown={steamCountdown}
@@ -4014,8 +4040,8 @@ export function App() {
           type="button"
           className="menu-brand"
           aria-label="WorkFlow menu"
-          aria-expanded={!data.settings.menuCollapsed}
-          title={data.settings.menuCollapsed ? "Expand menu" : "Collapse menu"}
+          aria-expanded={!menuCollapsed}
+          title={menuCollapsed ? "Expand menu" : "Collapse menu"}
           onClick={() => void toggleMenuCollapsed()}
         >
           <span className="menu-brand-mark" aria-hidden="true"><Coffee size={15} /></span>
@@ -4036,7 +4062,7 @@ export function App() {
           onClick={() => setMoreOpen((open) => !open)}>
           <Ellipsis size={navIconSize} aria-hidden="true" /><span>More</span>
         </button>}
-        {!data.settings.menuCollapsed && (
+        {!menuCollapsed && (
           <div className="menu-version-footer latest" aria-label="Skin version" title="Skin version">
             <span>{versionLabel(menuSkinVersion)}</span>
           </div>
@@ -4136,6 +4162,10 @@ export function App() {
                 throw error;
               }
             }}
+            grindSetting={grindMemoryEnabled ? {
+              value: displayWorkflow.context?.grinderSetting ?? "",
+              onChange: (grind) => void changeGrind(grind).catch((error) => setStatus({ type: "error", message: `Could not set grind: ${errorMessage(error)}` }))
+            } : undefined}
             onSelectBag={applyingCombo ? undefined : async (bagId) => {
               if (comboApplyPending.current) return;
               try {
@@ -4293,6 +4323,7 @@ export function App() {
         {page === "settings" && (
           <SettingsPage
             updatesPanel={<UpdatesPanel updates={softwareUpdates} />}
+            listPlugins={listInstalledPlugins}
             initialSection={softwareUpdates.firmwareBusy ? "updates" : "machine"}
             settings={data.settings}
             profiles={data.profiles}
