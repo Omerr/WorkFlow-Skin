@@ -3847,19 +3847,6 @@ export function App() {
     return () => window.removeEventListener("resize", placePanel);
   }, [moreOpen, moreMenuIds.length]);
 
-  if (sleepOverlayOpen) {
-    return (
-      <ScreensaverPage
-        title={data.settings.skinTitle}
-        brightness={screensaverBrightnessValue(data.settings.screensaverBrightness)}
-        sleepStatus={sleepStatus}
-        onRetrySleep={() => void sleepMachine()}
-        onBrowse={() => void browseWhileAsleep()}
-        onWake={() => void wakeScreen()}
-      />
-    );
-  }
-
   // Grind memory: while enabled, the grind for the current bag and profile is
   // applied when either changes, and the grind field edits the next shot's grind.
   const grindMemoryEnabled = data.settings.rememberGrindPerBagProfile === true;
@@ -3881,6 +3868,19 @@ export function App() {
     await api.updateWorkflow({ context: { ...displayWorkflow.context, grinderSetting: grinderSetting || undefined } });
     await data.refresh();
   };
+
+  if (sleepOverlayOpen) {
+    return (
+      <ScreensaverPage
+        title={data.settings.skinTitle}
+        brightness={screensaverBrightnessValue(data.settings.screensaverBrightness)}
+        sleepStatus={sleepStatus}
+        onRetrySleep={() => void sleepMachine()}
+        onBrowse={() => void browseWhileAsleep()}
+        onWake={() => void wakeScreen()}
+      />
+    );
+  }
 
   const openLatestReview = () => {
     if (!reviewPending && latestShot && reviewShot?.id !== latestShot.id) void openHistoryShotReview(latestShot);
